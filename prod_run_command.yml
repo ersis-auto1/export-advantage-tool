@@ -1,0 +1,56 @@
+name: "[PROD] Run command"
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: 'Command Name'
+        required: true
+        default: 'testcommand'
+
+jobs:
+  run-command-prod:
+    runs-on: corp-hq-builder-prod-auto1-corp-hq-github-runner-1
+    steps:
+      - name: Run command on ECS Fargate
+        id: run_task
+        run: |
+          TASK_ARN=$(aws ecs run-task \
+            --cluster eu-corp-hq-prod-fargate-apps \
+            --task-definition export-advantage-tool-prod \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[subnet-00f19e52a19a4cbd5,subnet-0bc59bb0c84ec4879,subnet-038505da95b511223],securityGroups=[sg-06e02b499f75140c3,sg-04503a85d08a4f393],assignPublicIp=DISABLED}" \
+            --overrides "{
+              \"containerOverrides\": [{
+                \"name\": \"python\",
+                \"environment\": [
+                  {\"name\": \"COMMAND\", \"value\": \"${{ github.event.inputs.command }}\"}
+                ]
+              }]
+            }" \
+            --region eu-west-1 \
+            --query "tasks[0].taskArn" \
+            --output text)
+          echo "task_arn=${TASK_ARN}" >> "$GITHUB_OUTPUT"
+          echo "ECS Task started: ${TASK_ARN}"
+
+      - name: Wait for ECS task to stop
+        run: |
+          aws ecs wait tasks-stopped \
+            --cluster eu-corp-hq-prod-fargate-apps \
+            --tasks "${{ steps.run_task.outputs.task_arn }}" \
+            --region eu-west-1
+
+      - name: Check task exit code
+        run: |
+          EXIT_CODE=$(aws ecs describe-tasks \
+            --cluster eu-corp-hq-prod-fargate-apps \
+            --tasks "${{ steps.run_task.outputs.task_arn }}" \
+            --region eu-west-1 \
+            --query "tasks[0].containers[0].exitCode" \
+            --output text)
+          echo "Container exit code: ${EXIT_CODE}"
+          if [ "${EXIT_CODE}" != "0" ]; then
+            echo "Task failed. Check CloudWatch log group 'export-advantage-tool' for details."
+            exit 1
+          fi
+          echo "Command completed successfully."

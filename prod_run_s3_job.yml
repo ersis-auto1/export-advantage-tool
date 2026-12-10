@@ -1,0 +1,30 @@
+name: "[PROD] Run s3 file job"
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Tag'
+        required: true
+        default: 'master'
+      fileName:
+        description: 'file Name'
+        required: true
+jobs:
+  test-application-prod:
+    runs-on: corp-hq-builder-prod-auto1-corp-hq-github-runner-1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v2
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.ref }}
+
+      - name: Build Of Dockerfile
+        run: |
+          echo "Build docker."
+          docker build -t app_container . -f infrastructure/docker/Dockerfile
+
+      - name: Run s3 job
+        run: |
+          echo "Running syntax check."
+          docker run --rm --env S3_FILE="${{ github.event.inputs.file_name }}" app_container

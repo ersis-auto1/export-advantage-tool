@@ -1,0 +1,17 @@
+name: "CI/CD Pipeline"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+jobs:
+  deploy-prod:
+    uses: auto1-services/auto1-github-reusable-workflows/.github/workflows/corp_python_build_deploy.yml@main
+    with:
+      runner: "corp-hq-builder-prod-auto1-corp-hq-github-runner-1"
+      environment: "prod"
+      terraform_bucket: "corp-hq-terraform-app-states"
+      terraform_bucket_region: "eu-west-1"
+    secrets: inherit

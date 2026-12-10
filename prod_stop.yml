@@ -1,0 +1,24 @@
+name: "[PROD] Stop application"
+on:
+  workflow_dispatch:
+jobs:
+  stop-application-prod:
+    runs-on: corp-hq-builder-prod-auto1-corp-hq-github-runner-1
+    steps:
+    - name: tf-init
+      uses: auto1-oss/ghactions-terraform-aws@master
+      with:
+        terraform_version: '1.1.2'
+        working-directory: 'infrastructure/terraform'
+        command: 'init'
+        bucket: 'corp-hq-terraform-app-states'
+        stateprefix: 'apps/export-advantage-tool.tfstate'
+    - name: tf-destroy
+      uses: auto1-oss/ghactions-terraform-aws@master
+      with:
+        terraform_version: '1.1.2'
+        command: 'destroy'
+        varsfile: 'prod.tfvars'
+        working-directory: 'infrastructure/terraform'
+        planfile: 'destroy.plan'
+        workspace: 'prod'

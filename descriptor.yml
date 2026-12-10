@@ -1,0 +1,7 @@
+name: export-advantage-tool
+team: auto1-tech
+email: ersi.spahia@auto1.com
+type: application
+tags:
+  - python
+  - django

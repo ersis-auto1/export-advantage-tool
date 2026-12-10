@@ -1,0 +1,52 @@
+services:
+
+  python:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+    environment:
+      # Local development runs in debug mode; every other environment defaults
+      # to production behaviour (see app/settings.py).
+      DEBUG: "True"
+      DJANGO_SECRET_KEY: local-development-only-not-a-real-secret
+      DATABASE_NAME: export_advantage_tool_db
+      DATABASE_USERNAME: export_advantage_tool_rw
+      DATABASE_PASSWORD: export_advantage_tool_password
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+#      ADMIN_USERNAME:
+#      ADMIN_PASSWORD:
+#      ADMIN_EMAIL: ""
+      WAIT_HOSTS: postgres:5432
+      WAIT_HOSTS_TIMEOUT: 300
+      WAIT_SLEEP_INTERVAL: 5
+      WAIT_HOST_CONNECT_TIMEOUT: 30
+      AWS_STORAGE_BUCKET_NAME: auto1-corp-cee-python-test-app-qa-bucket
+      AWS_S3_REGION_NAME: eu-west-1
+      #COMMAND: <django management command>
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    links:
+      - postgres
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: export_advantage_tool_db
+      POSTGRES_USER: export_advantage_tool_rw
+      POSTGRES_PASSWORD: export_advantage_tool_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./cache/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U export_advantage_tool_rw -d export_advantage_tool_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
